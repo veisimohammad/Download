@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
@@ -69,31 +70,15 @@ class DownloadViewModel(
 
     private val _serviceNotice = MutableStateFlow<String?>(null)
     val serviceNotice: StateFlow<String?> = _serviceNotice.asStateFlow()
-    val settings: StateFlow<AppSettings> = container.settingsRepository.settings
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+    // In-memory defaults only: DataStore is not touched during cold start or URL entry.
+    private val _settings = MutableStateFlow(AppSettings())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private var extractJob: Job? = null
     private var activeExtractProcessId: String? = null
     private val engineInitMutex = Mutex()
     private var initializedEngineInfo: EngineInfo? = null
     private var queueManagerStarted = false
-
-    init {
-        // Preferences are lightweight and are needed for the initial UI theme.
-        // Room, the queue, connectivity callbacks and native runtimes stay untouched.
-        viewModelScope.launch {
-            settings.collect { s ->
-                _uiState.update { state ->
-                    if (state.metadata == null) {
-                        state.copy(
-                            selectedMediaType = s.defaultMediaType,
-                            embedThumbnailAndMeta = s.embedThumbnailAndMetadata,
-                        )
-                    } else state
-                }
-            }
-        }
-    }
 
     fun retryEngineInit() {
         // Do not initialize the native extraction runtime from an empty screen.
@@ -146,6 +131,7 @@ class DownloadViewModel(
         return queue
     }
 
+    @Suppress("UNUSED_PARAMETER")
     fun onUrlChanged(raw: String, fromPaste: Boolean = false) {
         val validation = if (raw.isBlank()) null else UrlValidator.validate(raw)
         _uiState.update {
@@ -156,9 +142,7 @@ class DownloadViewModel(
                 extractionError = null,
             )
         }
-        if (fromPaste && settings.value.autoExtractAfterPaste && validation is UrlValidationResult.Valid) {
-            extractMetadata()
-        }
+        // Entering or pasting a URL is UI-only. Extraction requires an explicit tap.
     }
 
     fun onSharedText(sharedText: String?) {
@@ -220,6 +204,19 @@ class DownloadViewModel(
         }
 
         extractJob = viewModelScope.launch {
+            // Preferences are read only after the user explicitly requests extraction
+            // for a valid URL. No DataStore collector runs while the screen is idle.
+            val loadedSettings = container.settingsRepository.settings.first()
+            _settings.value = loadedSettings
+            _uiState.update { state ->
+                if (state.metadata == null) {
+                    state.copy(
+                        selectedMediaType = loadedSettings.defaultMediaType,
+                        embedThumbnailAndMeta = loadedSettings.embedThumbnailAndMetadata,
+                    )
+                } else state
+            }
+
             val engineInfo = ensureEngineInitialized()
             if (engineInfo == null) {
                 activeExtractProcessId = null
