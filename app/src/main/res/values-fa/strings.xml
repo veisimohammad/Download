@@ -1,0 +1,189 @@
+<resources>
+    <string name="app_name">MediaDownloader</string>
+    <string name="unknown">نامشخص</string>
+
+    <!-- Navigation -->
+    <string name="nav_download">دانلود</string>
+    <string name="nav_history">تاریخچه</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="nav_about">درباره</string>
+
+    <!-- Engine -->
+    <string name="engine_initializing">در حال آماده‌سازی yt-dlp و FFmpeg…</string>
+    <string name="engine_ready_summary">موتور آماده است • yt-dlp %1$s • QuickJS + FFmpeg</string>
+    <string name="engine_retry">تلاش مجدد راه‌اندازی</string>
+    <string name="quickjs_error_missing">هشدار: موتور جاوااسکریپت پشتیبانی‌شده در گزارش موتور شناسایی نشد.</string>
+
+    <!-- Download screen -->
+    <string name="url_section_title">نشانی رسانه</string>
+    <string name="url_placeholder">https://www.youtube.com/watch?v=…</string>
+    <string name="url_paste">جای‌گذاری</string>
+    <string name="url_clear">پاک کردن</string>
+    <string name="url_playlist_notice">نشانی پلی‌لیست شناسایی شد — فقط همین یک مورد دانلود می‌شود.</string>
+    <string name="url_empty_clipboard">متنی در حافظه موقت وجود ندارد.</string>
+    <string name="action_fetch_info">دریافت اطلاعات</string>
+    <string name="action_start_download">افزودن به صف</string>
+    <string name="action_cancel">لغو</string>
+    <string name="action_retry">تلاش مجدد</string>
+    <string name="action_open">باز کردن</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_close">بستن</string>
+    <string name="action_confirm">تأیید</string>
+    <string name="action_copy_log">کپی گزارش</string>
+    <string name="action_clear_finished">پاک کردن پایانیافته‌ها</string>
+    <string name="action_download_again">دانلود مجدد</string>
+    <string name="action_remove_record">حذف رکورد</string>
+    <string name="action_delete_file">حذف فایل</string>
+    <string name="action_clear_crash">پاک کردن گزارش خطا</string>
+    <string name="log_copied">در حافظه موقت کپی شد.</string>
+    <string name="technical_details">جزئیات فنی</string>
+
+    <string name="media_type_video">ویدیو</string>
+    <string name="media_type_audio">صدا</string>
+    <string name="format_merges">ادغام</string>
+    <string name="format_converts">تبدیل</string>
+    <string name="no_formats_available">فرمت سازگاری برای این رسانه یافت نشد.</string>
+    <string name="audio_embed_thumb_meta">افزودن تصویر کاور و متادیتا به فایل صوتی</string>
+
+    <string name="duplicate_title">مورد تکراری</string>
+    <string name="duplicate_message">«%1$s» (%2$s • %3$s) قبلاً در صف یا تاریخچه وجود دارد. دوباره دانلود شود؟</string>
+    <string name="duplicate_download_again">دانلود مجدد</string>
+
+    <string name="queue_title">صف (%1$s)</string>
+    <string name="download_empty_title">برای شروع، یک پیوند جای‌گذاری یا هم‌رسانی کنید</string>
+    <string name="download_empty_desc">از ویدیوهای یوتیوب، Shorts و پست‌ها و ریل‌های عمومی اینستاگرام پشتیبانی می‌شود. تمام پردازش‌ها روی دستگاه شما انجام می‌شود.</string>
+
+    <!-- Statuses -->
+    <string name="status_queued">در صف</string>
+    <string name="status_preparing">در حال آماده‌سازی</string>
+    <string name="status_extracting">در حال دریافت اطلاعات رسانه…</string>
+    <string name="status_downloading">در حال دانلود</string>
+    <string name="status_merging">در حال ادغام ویدیو و صدا</string>
+    <string name="status_converting">در حال تبدیل صدا</string>
+    <string name="status_saving">در حال ذخیره فایل</string>
+    <string name="status_completed">تکمیل شده</string>
+    <string name="status_failed">ناموفق</string>
+    <string name="status_cancelled">لغو شده</string>
+
+    <!-- Notices -->
+    <string name="notice_wifi_only_paused">حالت فقط وای‌فای فعال است. صف در شبکه حجمی متوقف شده است.</string>
+    <string name="notice_folder_fallback">دسترسی پوشه سفارشی لغو شد. فایل در Downloads/MediaDownloader ذخیره شد.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_progress">پیشرفت دانلود</string>
+    <string name="notif_channel_progress_desc">نمایش پیشرفت دانلود فعال و دکمه لغو</string>
+    <string name="notif_channel_results">نتایج دانلود</string>
+    <string name="notif_channel_results_desc">اعلان تکمیل یا خطای دانلودها</string>
+    <string name="notif_multi_title">%1$d دانلود فعال</string>
+    <string name="notif_completed_title">دانلود تکمیل شد</string>
+    <string name="notif_failed_title">دانلود ناموفق بود</string>
+
+    <!-- History -->
+    <string name="history_search_hint">جستجو بر اساس عنوان…</string>
+    <string name="filter_all">همه</string>
+    <string name="sort_newest">مرتب‌سازی: جدیدترین</string>
+    <string name="sort_oldest">مرتب‌سازی: قدیمی‌ترین</string>
+    <string name="history_empty_title">هنوز دانلودی ثبت نشده است</string>
+    <string name="history_empty_desc">موارد تکمیل‌شده، ناموفق و لغوشده اینجا نمایش داده می‌شوند.</string>
+    <string name="history_file_missing">فایل یافت نشد</string>
+    <string name="delete_file_confirm_title">حذف فایل از دستگاه؟</string>
+    <string name="delete_file_confirm_desc">این کار فایل «%1$s» را برای همیشه از حافظه و تاریخچه حذف می‌کند.</string>
+
+    <!-- Settings -->
+    <string name="settings_section_defaults">پیش‌فرض‌ها</string>
+    <string name="settings_default_type">نوع رسانه پیش‌فرض</string>
+    <string name="settings_default_quality">کیفیت ویدیوی پیش‌فرض</string>
+    <string name="settings_default_audio">فرمت صوتی پیش‌فرض</string>
+    <string name="settings_ask_format">پرسش انتخاب فرمت در هر بار</string>
+    <string name="settings_auto_extract">استخراج خودکار پس از جای‌گذاری</string>
+
+    <string name="settings_section_queue">صف و شبکه</string>
+    <string name="settings_wifi_only">فقط وای‌فای (توقف روی شبکه حجمی)</string>
+    <string name="settings_concurrent_fmt">دانلود هم‌زمان: %1$s</string>
+    <string name="settings_notifications">اعلان‌های پایان و خطا</string>
+
+    <string name="settings_section_storage">ذخیره‌سازی</string>
+    <string name="settings_default_folder_name">Downloads/MediaDownloader (پیش‌فرض)</string>
+    <string name="settings_available_storage">فضای آزاد: %1$s</string>
+    <string name="settings_choose_folder">انتخاب پوشه</string>
+    <string name="settings_use_default_folder">بازگشت به پیش‌فرض</string>
+
+    <string name="settings_section_appearance">ظاهر و زبان</string>
+    <string name="settings_theme_label">پوسته</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="settings_dynamic_color">رنگ پویا (اندروید ۱۲ به بالا)</string>
+    <string name="settings_accent_color">رنگ تأکید</string>
+    <string name="settings_language_label">زبان</string>
+    <string name="lang_system">سیستم</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fa">فارسی</string>
+
+    <string name="settings_section_engine">موتور</string>
+    <string name="settings_ytdlp_version">نسخه yt-dlp: %1$s</string>
+    <string name="settings_ytdlp_last_update">آخرین به‌روزرسانی: %1$s</string>
+    <string name="settings_update_ytdlp">به‌روزرسانی yt-dlp</string>
+    <string name="ytdlp_updating">در حال به‌روزرسانی yt-dlp…</string>
+    <string name="ytdlp_updated">به‌روز شد به نسخه %1$s</string>
+    <string name="ytdlp_up_to_date">نسخه yt-dlp به‌روز است.</string>
+    <string name="ytdlp_update_failed">به‌روزرسانی ناموفق بود. اتصال اینترنت را بررسی کنید.</string>
+
+    <string name="settings_section_maintenance">نگهداری</string>
+    <string name="settings_clear_completed">پاک کردن رکوردهای تکمیل‌شده</string>
+    <string name="settings_reset">بازنشانی تنظیمات</string>
+    <string name="confirm_clear_completed_desc">فقط رکوردهای تاریخچه حذف می‌شوند و فایل‌های دانلودشده دست‌نخورده می‌مانند.</string>
+    <string name="confirm_reset_settings_desc">تمام تنظیمات و زبان برنامه به حالت پیش‌فرض بازمی‌گردند.</string>
+    <string name="msg_completed_cleared">رکوردهای تکمیل‌شده پاک شدند.</string>
+    <string name="msg_settings_reset">تنظیمات بازنشانی شدند.</string>
+
+    <!-- About -->
+    <string name="about_version_fmt">نسخه %1$s (%2$d)</string>
+    <string name="about_short_desc">دانلودر رسانه روی دستگاه با yt-dlp، FFmpeg و QuickJS. بدون سرور، بدون حساب کاربری و بدون ردیابی.</string>
+    <string name="about_developer_title">توسعه‌دهنده</string>
+    <string name="about_privacy_title">حریم خصوصی</string>
+    <string name="about_privacy_body">برنامه MediaDownloader هیچ سرور، حساب کاربری، تبلیغ یا ابزار تحلیلی ندارد. تمام استخراج‌ها، دانلودها، تاریخچه و تنظیمات روی دستگاه شما باقی می‌مانند.</string>
+    <string name="about_notice_title">مجوزها و نکات</string>
+    <string name="about_gpl_notice">این برنامه شامل youtubedl-android (شامل yt-dlp، FFmpeg و QuickJS) تحت مجوز GPL-3.0 است و باید با مجوز سازگار GPL-3.0 توزیع شود.</string>
+    <string name="about_licenses_title">مجوزهای متن‌باز</string>
+    <string name="about_licenses_body">• youtubedl-android (GPL-3.0)\n• yt-dlp (Unlicense)\n• FFmpeg (LGPL/GPL)\n• QuickJS (MIT)\n• AndroidX Jetpack, Compose, Room, DataStore (Apache-2.0)\n• Coil (Apache-2.0)</string>
+    <string name="about_last_crash_title">آخرین گزارش کرش</string>
+    <string name="usage_notice">فقط محتوایی را دانلود کنید که مالک آن هستید یا مجوز دانلود آن را دارید. از دور زدن DRM، ورود یا محدودیت‌های دسترسی خودداری کنید.</string>
+
+    <!-- Errors & Suggestions -->
+    <string name="err_invalid_url">نشانی نامعتبر یا خالی است.</string>
+    <string name="err_unsupported_host">دامنه پشتیبانی نمی‌شود. فقط پیوندهای عمومی youtube.com، m.youtube.com، youtu.be و instagram.com پذیرفته می‌شوند.</string>
+    <string name="err_private_media">این محتوا خصوصی است و قابل دسترسی نیست.</string>
+    <string name="err_age_restricted">این محتوا محدودیت سنی دارد.</string>
+    <string name="err_deleted_media">این محتوا حذف شده یا در دسترس نیست.</string>
+    <string name="err_region_blocked">این محتوا در منطقه شما مسدود است.</string>
+    <string name="err_login_required">برای دسترسی به این محتوا نیاز به ورود است.</string>
+    <string name="err_rate_limited">محدودیت درخواست توسط میزبان اعمال شد.</string>
+    <string name="err_no_network">اتصال اینترنت برقرار نیست.</string>
+    <string name="err_init_failed">راه‌اندازی موتور دانلود ناموفق بود.</string>
+    <string name="err_extraction_failed">استخراج اطلاعات رسانه ناموفق بود.</string>
+    <string name="err_ffmpeg_failed">ادغام یا تبدیل فایل با FFmpeg ناموفق بود.</string>
+    <string name="err_low_storage">فضای آزاد حافظه کافی نیست.</string>
+    <string name="err_permission_denied">مجوز دسترسی به حافظه رد شد.</string>
+    <string name="err_file_error">ذخیره فایل دانلودشده ناموفق بود.</string>
+    <string name="err_database_error">خطای پایگاه داده محلی رخ داد.</string>
+    <string name="err_service_restricted">سیستم‌عامل اجازه شروع سرویس پس‌زمینه را نداد.</string>
+    <string name="err_service_timeout">محدودیت زمانی سرویس پس‌زمینه به پایان رسید (محدودیت dataSync در اندروید ۱۵+).</string>
+    <string name="err_interrupted">دانلود هنگام بسته شدن برنامه متوقف شد.</string>
+    <string name="err_unknown">خطای غیرمنتظره‌ای رخ داد.</string>
+    <string name="err_no_app_found">برنامه‌ای برای باز کردن یا اشتراک‌گذاری یافت نشد.</string>
+
+    <string name="sug_check_url">نشانی را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="sug_supported_hosts">از یک پیوند عمومی یوتیوب یا اینستاگرام استفاده کنید.</string>
+    <string name="sug_public_only">MediaDownloader فقط از محتوای عمومی پشتیبانی می‌کند.</string>
+    <string name="sug_try_another">پیوند عمومی دیگری را امتحان کنید.</string>
+    <string name="sug_wait_retry">چند دقیقه صبر کنید و دوباره تلاش کنید.</string>
+    <string name="sug_check_network">به وای‌فای یا داده همراه متصل شوید و دوباره تلاش کنید.</string>
+    <string name="sug_retry_init">دکمه تلاش مجدد راه‌اندازی را بزنید یا برنامه را ببندید و باز کنید.</string>
+    <string name="sug_update_ytdlp">در بخش تنظیمات yt-dlp را به‌روزرسانی کنید.</string>
+    <string name="sug_try_other_format">فرمت یا کیفیت دیگری انتخاب کنید.</string>
+    <string name="sug_free_space">پیش از دانلود، بخشی از حافظه دستگاه را آزاد کنید.</string>
+    <string name="sug_grant_permission">مجوز پوشه را صادر کنید یا به پوشه پیش‌فرض برگردید.</string>
+    <string name="sug_check_folder">پوشه مقصد را در تنظیمات بررسی کنید.</string>
+    <string name="sug_retry">برای اجرای مجدد، تلاش مجدد را بزنید.</string>
+    <string name="sug_retry_foreground">هنگام تلاش مجدد، برنامه را باز نگه دارید.</string>
+</resources>

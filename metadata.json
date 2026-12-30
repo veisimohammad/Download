@@ -1,0 +1,6 @@
+{
+  "name": "MediaDownloader",
+  "description": "On-device media downloader using yt-dlp, FFmpeg, and QuickJS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

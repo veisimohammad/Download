@@ -1,0 +1,189 @@
+<resources>
+    <string name="app_name">MediaDownloader</string>
+    <string name="unknown">Unknown</string>
+
+    <!-- Navigation -->
+    <string name="nav_download">Download</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_about">About</string>
+
+    <!-- Engine -->
+    <string name="engine_initializing">Initializing yt-dlp and FFmpeg…</string>
+    <string name="engine_ready_summary">Engine ready • yt-dlp %1$s • QuickJS + FFmpeg</string>
+    <string name="engine_retry">Retry Init</string>
+    <string name="quickjs_error_missing">Warning: No supported JavaScript runtime was detected in engine logs.</string>
+
+    <!-- Download screen -->
+    <string name="url_section_title">Media URL</string>
+    <string name="url_placeholder">https://www.youtube.com/watch?v=…</string>
+    <string name="url_paste">Paste</string>
+    <string name="url_clear">Clear</string>
+    <string name="url_playlist_notice">Playlist URL detected — only the single item will be downloaded.</string>
+    <string name="url_empty_clipboard">Clipboard does not contain text.</string>
+    <string name="action_fetch_info">Fetch Info</string>
+    <string name="action_start_download">Add to Queue</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_open">Open</string>
+    <string name="action_share">Share</string>
+    <string name="action_close">Close</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_copy_log">Copy Log</string>
+    <string name="action_clear_finished">Clear Finished</string>
+    <string name="action_download_again">Download Again</string>
+    <string name="action_remove_record">Remove</string>
+    <string name="action_delete_file">Delete File</string>
+    <string name="action_clear_crash">Clear Crash Report</string>
+    <string name="log_copied">Copied to clipboard.</string>
+    <string name="technical_details">Technical Details</string>
+
+    <string name="media_type_video">Video</string>
+    <string name="media_type_audio">Audio</string>
+    <string name="format_merges">Merge</string>
+    <string name="format_converts">Convert</string>
+    <string name="no_formats_available">No compatible formats were found for this media.</string>
+    <string name="audio_embed_thumb_meta">Embed thumbnail and metadata in audio</string>
+
+    <string name="duplicate_title">Already Downloaded or Queued</string>
+    <string name="duplicate_message">“%1$s” (%2$s • %3$s) already exists in your queue or history. Download it again?</string>
+    <string name="duplicate_download_again">Download Again</string>
+
+    <string name="queue_title">Queue (%1$s)</string>
+    <string name="download_empty_title">Paste or share a link to start</string>
+    <string name="download_empty_desc">Supports YouTube videos, Shorts, and public Instagram posts and reels. All extraction and downloading happen on your device.</string>
+
+    <!-- Statuses -->
+    <string name="status_queued">Queued</string>
+    <string name="status_preparing">Preparing</string>
+    <string name="status_extracting">Extracting media info…</string>
+    <string name="status_downloading">Downloading</string>
+    <string name="status_merging">Merging video and audio</string>
+    <string name="status_converting">Converting audio</string>
+    <string name="status_saving">Saving to storage</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_cancelled">Cancelled</string>
+
+    <!-- Notices -->
+    <string name="notice_wifi_only_paused">Wi-Fi only is enabled. Queue is paused on metered networks.</string>
+    <string name="notice_folder_fallback">Custom folder permission was revoked. Saved to Downloads/MediaDownloader instead.</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_progress">Download Progress</string>
+    <string name="notif_channel_progress_desc">Shows active download progress and cancel action</string>
+    <string name="notif_channel_results">Download Results</string>
+    <string name="notif_channel_results_desc">Alerts when downloads finish or fail</string>
+    <string name="notif_multi_title">%1$d active downloads</string>
+    <string name="notif_completed_title">Download completed</string>
+    <string name="notif_failed_title">Download failed</string>
+
+    <!-- History -->
+    <string name="history_search_hint">Search by title…</string>
+    <string name="filter_all">All</string>
+    <string name="sort_newest">Sort: Newest first</string>
+    <string name="sort_oldest">Sort: Oldest first</string>
+    <string name="history_empty_title">No downloads yet</string>
+    <string name="history_empty_desc">Completed, failed, and cancelled downloads appear here.</string>
+    <string name="history_file_missing">File missing</string>
+    <string name="delete_file_confirm_title">Delete file from device?</string>
+    <string name="delete_file_confirm_desc">This permanently removes “%1$s” from storage and deletes its history record.</string>
+
+    <!-- Settings -->
+    <string name="settings_section_defaults">Defaults</string>
+    <string name="settings_default_type">Default media type</string>
+    <string name="settings_default_quality">Default video quality</string>
+    <string name="settings_default_audio">Default audio format</string>
+    <string name="settings_ask_format">Ask for format every time</string>
+    <string name="settings_auto_extract">Auto-extract after paste</string>
+
+    <string name="settings_section_queue">Queue &amp; Network</string>
+    <string name="settings_wifi_only">Wi-Fi only (pause on metered networks)</string>
+    <string name="settings_concurrent_fmt">Concurrent downloads: %1$s</string>
+    <string name="settings_notifications">Completion &amp; failure notifications</string>
+
+    <string name="settings_section_storage">Storage</string>
+    <string name="settings_default_folder_name">Downloads/MediaDownloader (default)</string>
+    <string name="settings_available_storage">Available storage: %1$s</string>
+    <string name="settings_choose_folder">Choose Folder</string>
+    <string name="settings_use_default_folder">Use Default</string>
+
+    <string name="settings_section_appearance">Appearance &amp; Language</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic color (Android 12+)</string>
+    <string name="settings_accent_color">Accent color</string>
+    <string name="settings_language_label">Language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fa">فارسی</string>
+
+    <string name="settings_section_engine">Engine</string>
+    <string name="settings_ytdlp_version">yt-dlp version: %1$s</string>
+    <string name="settings_ytdlp_last_update">Last updated: %1$s</string>
+    <string name="settings_update_ytdlp">Update yt-dlp</string>
+    <string name="ytdlp_updating">Updating yt-dlp…</string>
+    <string name="ytdlp_updated">Updated to %1$s</string>
+    <string name="ytdlp_up_to_date">yt-dlp is already up to date.</string>
+    <string name="ytdlp_update_failed">Update failed. Check your connection and try again.</string>
+
+    <string name="settings_section_maintenance">Maintenance</string>
+    <string name="settings_clear_completed">Clear Completed Records</string>
+    <string name="settings_reset">Reset Settings</string>
+    <string name="confirm_clear_completed_desc">Removes completed records from history without deleting any downloaded files.</string>
+    <string name="confirm_reset_settings_desc">Restores all settings and app language to their defaults.</string>
+    <string name="msg_completed_cleared">Completed records cleared.</string>
+    <string name="msg_settings_reset">Settings reset to defaults.</string>
+
+    <!-- About -->
+    <string name="about_version_fmt">Version %1$s (%2$d)</string>
+    <string name="about_short_desc">On-device media downloader powered by yt-dlp, FFmpeg, and QuickJS. No servers, accounts, or analytics.</string>
+    <string name="about_developer_title">Developer</string>
+    <string name="about_privacy_title">Privacy</string>
+    <string name="about_privacy_body">MediaDownloader has no backend server, no accounts, no ads, and no analytics. All URL extraction, downloading, history, and settings stay strictly on your device.</string>
+    <string name="about_notice_title">Notices &amp; Licenses</string>
+    <string name="about_gpl_notice">This app bundles youtubedl-android (yt-dlp + FFmpeg + QuickJS), licensed under GPL-3.0. Distribute this application under a compatible GPL-3.0 license.</string>
+    <string name="about_licenses_title">Open-Source Licenses</string>
+    <string name="about_licenses_body">• youtubedl-android (GPL-3.0)\n• yt-dlp (Unlicense)\n• FFmpeg (LGPL/GPL)\n• QuickJS (MIT)\n• AndroidX Jetpack, Compose, Room, DataStore (Apache-2.0)\n• Coil (Apache-2.0)</string>
+    <string name="about_last_crash_title">Last Uncaught Crash Log</string>
+    <string name="usage_notice">Only download content you own or are authorized to download. Do not bypass DRM, logins, or access restrictions.</string>
+
+    <!-- Errors & Suggestions -->
+    <string name="err_invalid_url">Invalid or empty URL.</string>
+    <string name="err_unsupported_host">Unsupported URL host. Only youtube.com, m.youtube.com, youtu.be, and public instagram.com links are accepted.</string>
+    <string name="err_private_media">This media is private and cannot be accessed.</string>
+    <string name="err_age_restricted">This media is age-restricted.</string>
+    <string name="err_deleted_media">This media has been deleted or is unavailable.</string>
+    <string name="err_region_blocked">This media is blocked in your region.</string>
+    <string name="err_login_required">Sign-in is required to access this content.</string>
+    <string name="err_rate_limited">Rate limit reached by the host.</string>
+    <string name="err_no_network">No active internet connection.</string>
+    <string name="err_init_failed">Download engine failed to initialize.</string>
+    <string name="err_extraction_failed">Failed to extract media information.</string>
+    <string name="err_ffmpeg_failed">FFmpeg merging or conversion failed.</string>
+    <string name="err_low_storage">Not enough free storage space.</string>
+    <string name="err_permission_denied">Storage permission was denied.</string>
+    <string name="err_file_error">Could not save the downloaded file.</string>
+    <string name="err_database_error">A local database error occurred.</string>
+    <string name="err_service_restricted">Android restricted starting the background download service.</string>
+    <string name="err_service_timeout">Background download time limit reached (Android 15+ dataSync limit).</string>
+    <string name="err_interrupted">Download was interrupted when the app closed.</string>
+    <string name="err_unknown">An unexpected error occurred.</string>
+    <string name="err_no_app_found">No app found to open or share this item.</string>
+
+    <string name="sug_check_url">Check the link and try again.</string>
+    <string name="sug_supported_hosts">Use a public YouTube or Instagram post/reel link.</string>
+    <string name="sug_public_only">MediaDownloader only supports publicly accessible content.</string>
+    <string name="sug_try_another">Try another publicly available link.</string>
+    <string name="sug_wait_retry">Wait a few minutes and tap Retry.</string>
+    <string name="sug_check_network">Connect to Wi-Fi or mobile data and retry.</string>
+    <string name="sug_retry_init">Tap Retry Init or restart the app.</string>
+    <string name="sug_update_ytdlp">Try updating yt-dlp in Settings and retry.</string>
+    <string name="sug_try_other_format">Try selecting a different format or quality.</string>
+    <string name="sug_free_space">Free up device storage space before downloading.</string>
+    <string name="sug_grant_permission">Grant folder permission or switch to the default folder.</string>
+    <string name="sug_check_folder">Check the destination folder in Settings and retry.</string>
+    <string name="sug_retry">Tap Retry to run the task again.</string>
+    <string name="sug_retry_foreground">Keep the app open while retrying the download.</string>
+</resources>
