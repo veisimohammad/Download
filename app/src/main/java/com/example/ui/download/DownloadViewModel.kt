@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
+import kotlinx.coroutines.flow.collect
 import java.util.UUID
 
 data class DuplicatePrompt(
@@ -54,11 +56,17 @@ class DownloadViewModel(
     private val _uiState = MutableStateFlow(DownloadScreenState())
     val uiState: StateFlow<DownloadScreenState> = _uiState.asStateFlow()
 
-    val engineState: StateFlow<EngineInitState> = container.queueManager.engineState
-    val queueTasks: StateFlow<List<QueueTaskEntity>> = container.queueManager.allTasks
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val pausedForMetered: StateFlow<Boolean> = container.queueManager.pausedForMetered
-    val serviceNotice: StateFlow<String?> = container.queueManager.serviceNotice
+    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.Initializing)
+    val engineState: StateFlow<EngineInitState> = _engineState.asStateFlow()
+
+    private val _queueTasks = MutableStateFlow<List<QueueTaskEntity>>(emptyList())
+    val queueTasks: StateFlow<List<QueueTaskEntity>> = _queueTasks.asStateFlow()
+
+    private val _pausedForMetered = MutableStateFlow(false)
+    val pausedForMetered: StateFlow<Boolean> = _pausedForMetered.asStateFlow()
+
+    private val _serviceNotice = MutableStateFlow<String?>(null)
+    val serviceNotice: StateFlow<String?> = _serviceNotice.asStateFlow()
     val settings: StateFlow<AppSettings> = container.settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
 
@@ -66,6 +74,18 @@ class DownloadViewModel(
     private var activeExtractProcessId: String? = null
 
     init {
+        // Let the first Activity/Compose frame progress before constructing the
+        // Room-backed queue manager, registering connectivity callbacks or
+        // initializing native download runtimes.
+        viewModelScope.launch {
+            yield()
+            val queue = container.queueManager
+            queue.start()
+            launch { queue.engineState.collect { _engineState.value = it } }
+            launch { queue.allTasks.collect { _queueTasks.value = it } }
+            launch { queue.pausedForMetered.collect { _pausedForMetered.value = it } }
+            launch { queue.serviceNotice.collect { _serviceNotice.value = it } }
+        }
         viewModelScope.launch {
             settings.collect { s ->
                 _uiState.update { state ->
