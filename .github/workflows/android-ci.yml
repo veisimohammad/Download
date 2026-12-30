@@ -37,16 +37,10 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon
 
-      - name: Run Android startup smoke test on x86_64 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
-
+      # Instrumented tests are retained in app/src/androidTest and can be run on a
+      # physical device or a separately provisioned emulator. GitHub-hosted runner
+      # emulator boot has been unstable (ADB device disappears during boot), so CI
+      # must not wait ten minutes for a device that never becomes available.
       - name: Assemble the single ARM64 Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
