@@ -96,6 +96,8 @@ class DownloadViewModel(
     }
 
     fun retryEngineInit() {
+        // Do not initialize the native extraction runtime from an empty screen.
+        if (UrlValidator.validate(_uiState.value.urlInput) !is UrlValidationResult.Valid) return
         viewModelScope.launch { ensureEngineInitialized() }
     }
 
