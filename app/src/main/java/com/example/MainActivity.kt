@@ -1,39 +1,45 @@
 package com.example
 
-import android.app.Activity
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.FrameLayout
-import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.example.data.settings.AccentPreset
+import com.example.data.settings.ThemeMode
+import com.example.ui.theme.MediaDownloaderTheme
 
 /**
- * Temporary diagnostic launcher.
+ * Diagnostic stage 2:
+ * Validate ComponentActivity + Compose + app theme only.
  *
- * Keep this Activity isolated: no Compose, ViewModels, AppContainer,
- * navigation, database, DataStore, download queue, or native engines.
+ * Do not access AppContainer, ViewModels, navigation, Room, DataStore,
+ * download queue, storage, notifications, or native download engines here.
  */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val message = TextView(this).apply {
-            text = "MediaDownloader\n\nصفحه آزمایشی اجرا شد"
-            textSize = 20f
-            gravity = Gravity.CENTER
-            setPadding(32, 32, 32, 32)
+        setContent {
+            MediaDownloaderTheme(
+                themeMode = ThemeMode.DARK,
+                dynamicColor = false,
+                accentPreset = AccentPreset.CYAN,
+            ) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("MediaDownloader\n\nمرحله دوم آزمایش اجرا شد")
+                    }
+                }
+            }
         }
-
-        setContentView(
-            FrameLayout(this).apply {
-                addView(
-                    message,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                    ),
-                )
-            },
-        )
     }
 }
