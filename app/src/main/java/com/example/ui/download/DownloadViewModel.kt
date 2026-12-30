@@ -113,10 +113,12 @@ class DownloadViewModel(
                 initializedEngineInfo = info
                 _engineState.value = EngineInitState.Ready(info)
                 if (!info.ytdlpVersion.isNullOrBlank()) {
-                    container.settingsRepository.recordYtDlpUpdate(
-                        info.ytdlpVersion,
-                        settings.value.lastYtDlpUpdateMillis,
-                    )
+                    runCatching {
+                        container.settingsRepository.recordYtDlpUpdate(
+                            info.ytdlpVersion,
+                            settings.value.lastYtDlpUpdateMillis,
+                        )
+                    }
                 }
                 info
             },

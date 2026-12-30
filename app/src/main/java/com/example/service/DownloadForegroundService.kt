@@ -51,7 +51,6 @@ class DownloadForegroundService : Service() {
         super.onCreate()
         val app = applicationContext as MediaDownloaderApplication
         val container = app.container
-        container.queueManager.start()
         ensureForeground(
             title = getString(R.string.app_name),
             content = getString(R.string.status_preparing),
@@ -59,6 +58,8 @@ class DownloadForegroundService : Service() {
             activeCount = 1,
             taskId = null,
         )
+        // Foreground state is established first; database/queue initialization follows.
+        container.queueManager.start()
 
         serviceScope.launch {
             container.queueManager.serviceNotificationState.collectLatest { state ->
