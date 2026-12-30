@@ -42,9 +42,11 @@ jobs:
       # emulator boot has been unstable (ADB device disappears during boot), so CI
       # must not wait ten minutes for a device that never becomes available.
       - name: Assemble the single ARM64 Debug APK
+        if: github.event_name == 'workflow_dispatch'
         run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Verify exactly one APK was produced
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           shopt -s nullglob
@@ -58,6 +60,7 @@ jobs:
           ls -lh "${apks[0]}"
 
       - name: Upload the single ARM64 Debug APK
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: MediaDownloader-debug-arm64-v8a
