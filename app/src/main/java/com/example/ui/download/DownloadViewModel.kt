@@ -261,9 +261,9 @@ class DownloadViewModel(
                             extractionError = null,
                         )
                     }
-                    if (!s.askFormatEveryTime && pickedOption != null) {
-                        requestEnqueue(meta, pickedOption, s.embedThumbnailAndMetadata)
-                    }
+                    // Metadata extraction never starts a download. The user must
+                    // explicitly press the Download button after reviewing the format.
+                    // This keeps Room and DownloadQueueManager uninitialized until then.
                 }
                 is ExtractResult.Cancelled -> {
                     _uiState.update {
