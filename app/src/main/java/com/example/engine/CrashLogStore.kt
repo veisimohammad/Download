@@ -13,7 +13,7 @@ class CrashLogStore(context: Context) {
         val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         val stack = throwable.stackTraceToString().take(4000)
         val redacted = LogRedactor.redactLine(stack)
-        file.writeText("Time: $timestamp\\nThread: $threadName\\n$redacted")
+        file.writeText("Time: $timestamp\nThread: $threadName\n$redacted")
     }
 
     companion object {
@@ -33,7 +33,7 @@ class CrashLogStore(context: Context) {
                     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
                     val stack = throwable.stackTraceToString().take(4000)
                     val redacted = LogRedactor.redactLine(stack)
-                    file.writeText("Time: $timestamp\\nThread: ${thread.name}\\n$redacted")
+                    file.writeText("Time: $timestamp\nThread: ${thread.name}\n$redacted")
                 } catch (_: Throwable) {
                 }
                 previous?.uncaughtException(thread, throwable)
