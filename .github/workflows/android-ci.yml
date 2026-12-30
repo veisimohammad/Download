@@ -43,19 +43,77 @@ jobs:
       - name: Assemble Debug APKs
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Upload Debug APKs
+      # Each ABI is uploaded as its own artifact. Download only the ABI
+      # needed by the target device; do not download a combined ZIP.
+      - name: Upload Debug ARM64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: MediaDownloader-debug-apks
-          path: app/build/outputs/apk/debug/*.apk
+          name: MediaDownloader-debug-arm64-v8a
+          path: app/build/outputs/apk/debug/*arm64-v8a*.apk
+          if-no-files-found: error
+
+      - name: Upload Debug ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-debug-armeabi-v7a
+          path: app/build/outputs/apk/debug/*armeabi-v7a*.apk
+          if-no-files-found: error
+
+      - name: Upload Debug x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-debug-x86_64
+          path: app/build/outputs/apk/debug/*x86_64*.apk
+          if-no-files-found: error
+
+      - name: Upload Debug x86 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-debug-x86
+          path: app/build/outputs/apk/debug/*-x86-*.apk
+          if-no-files-found: error
+
+      - name: Upload Debug Universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-debug-universal
+          path: app/build/outputs/apk/debug/*universal*.apk
           if-no-files-found: error
 
       - name: Assemble unsigned Release APKs
         run: ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Upload unsigned Release APKs
+      - name: Upload Release ARM64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: MediaDownloader-release-apks-unsigned
-          path: app/build/outputs/apk/release/*.apk
+          name: MediaDownloader-release-arm64-v8a-unsigned
+          path: app/build/outputs/apk/release/*arm64-v8a*.apk
+          if-no-files-found: error
+
+      - name: Upload Release ARMv7 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-release-armeabi-v7a-unsigned
+          path: app/build/outputs/apk/release/*armeabi-v7a*.apk
+          if-no-files-found: error
+
+      - name: Upload Release x86_64 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-release-x86_64-unsigned
+          path: app/build/outputs/apk/release/*x86_64*.apk
+          if-no-files-found: error
+
+      - name: Upload Release x86 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-release-x86-unsigned
+          path: app/build/outputs/apk/release/*-x86-*.apk
+          if-no-files-found: error
+
+      - name: Upload Release Universal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaDownloader-release-universal-unsigned
+          path: app/build/outputs/apk/release/*universal*.apk
           if-no-files-found: error
