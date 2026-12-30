@@ -13,6 +13,8 @@ import com.example.ui.download.DownloadViewModel
 import com.example.ui.history.HistoryViewModel
 import com.example.ui.settings.SettingsViewModel
 import com.example.ui.theme.MediaDownloaderTheme
+import com.example.data.settings.AccentPreset
+import com.example.data.settings.ThemeMode
 
 class MainActivity : AppCompatActivity() {
 
@@ -23,30 +25,21 @@ class MainActivity : AppCompatActivity() {
         DownloadViewModel.Factory(appContainer)
     }
 
-    private val historyViewModel: HistoryViewModel by viewModels {
-        HistoryViewModel.Factory(appContainer)
-    }
-
-    private val settingsViewModel: SettingsViewModel by viewModels {
-        SettingsViewModel.Factory(appContainer)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleSendIntent(intent)
         setContent {
-            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            // Keep the cold-start path UI-only. Preferences, storage, Room,
+            // queue and native runtimes are opened only from their feature actions.
             MediaDownloaderTheme(
-                themeMode = settings.themeMode,
-                dynamicColor = settings.dynamicColor,
-                accentPreset = settings.accentPreset,
+                themeMode = ThemeMode.DARK,
+                dynamicColor = false,
+                accentPreset = AccentPreset.CYAN,
             ) {
                 MainAppScaffold(
                     container = appContainer,
                     downloadViewModel = downloadViewModel,
-                    historyViewModel = historyViewModel,
-                    settingsViewModel = settingsViewModel,
                 )
             }
         }
