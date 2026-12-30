@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -17,5 +18,15 @@ class ExampleRobolectricTest {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
     assertTrue("Expected non-blank app_name", appName.isNotBlank())
+  }
+
+  @Test
+  fun `diagnostic activity launches compose content without feature container`() {
+    val activity = Robolectric.buildActivity(MainActivity::class.java)
+      .setup()
+      .get()
+
+    val content = activity.findViewById<android.view.ViewGroup>(android.R.id.content)
+    assertTrue("Activity content must be attached", content.childCount > 0)
   }
 }
