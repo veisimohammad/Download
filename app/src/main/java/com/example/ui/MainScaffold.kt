@@ -185,7 +185,7 @@ fun MainAppScaffold(
                     composable(AppDestination.Download.route) {
                         DownloadScreen(
                             viewModel = downloadViewModel,
-                            storageManager = container.storageManager,
+                            storageManager = { container.storageManager },
                             snackbarHostState = snackbarHostState,
                         )
                     }
