@@ -13,8 +13,8 @@ class MediaDownloaderApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Install the crash handler only. Feature dependencies are initialized
-        // by the feature that needs them, not during process startup.
-        container.crashLogStore.install()
+        // Crash capture uses only application filesDir and does not create the
+        // feature container, Room database, download engine or queue.
+        com.example.engine.CrashLogStore.install(applicationContext)
     }
 }
