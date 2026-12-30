@@ -1,16 +1,20 @@
 package com.example
 
 import android.app.Application
-import com.example.engine.CrashLogStore
 
 class MediaDownloaderApplication : Application() {
-    lateinit var container: AppContainer
-        private set
+    /**
+     * The container itself is cheap to create and its dependencies are lazy.
+     * Do not initialize databases, storage maintenance or download workers here.
+     */
+    val container: AppContainer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AppContainer(applicationContext)
+    }
 
     override fun onCreate() {
         super.onCreate()
-        val crashStore = CrashLogStore(this)
-        crashStore.install()
-        container = AppContainer(this)
+        // Install the crash handler only. Feature dependencies are initialized
+        // by the feature that needs them, not during process startup.
+        container.crashLogStore.install()
     }
 }
