@@ -50,6 +50,7 @@ data class ServiceNotificationState(
 )
 
 sealed class EngineInitState {
+    data object NotStarted : EngineInitState()
     data object Initializing : EngineInitState()
     data class Ready(val info: EngineInfo) : EngineInitState()
     data class Failed(val errorMessage: String) : EngineInitState()
@@ -69,7 +70,7 @@ class DownloadQueueManager(
 
     val allTasks: Flow<List<QueueTaskEntity>> = dao.observeAllQueueTasks()
 
-    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.Initializing)
+    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.NotStarted)
     val engineState: StateFlow<EngineInitState> = _engineState.asStateFlow()
 
     private val _pausedForMetered = MutableStateFlow(false)
@@ -90,8 +91,12 @@ class DownloadQueueManager(
      * Starts queue observers and engine initialization exactly once.
      * The constructor is intentionally side-effect free.
      */
-    fun start() {
+    fun start(initializedEngineInfo: EngineInfo? = null) {
         if (!started.compareAndSet(false, true)) return
+
+        if (initializedEngineInfo != null) {
+            _engineState.value = EngineInitState.Ready(initializedEngineInfo)
+        }
 
         scope.launch {
             settingsRepository.settings.collect { settings ->
@@ -110,7 +115,7 @@ class DownloadQueueManager(
         }
         registerNetworkCallback()
         observeTasksForNotifications()
-        initializeEngine()
+        if (initializedEngineInfo == null) initializeEngine()
     }
 
     fun initializeEngine() {

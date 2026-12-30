@@ -231,7 +231,7 @@ fun DownloadScreen(
                     validationError = uiState.validationError,
                     isPlaylistUrl = uiState.isPlaylistUrl,
                     isExtracting = uiState.isExtracting,
-                    engineReady = engineState is EngineInitState.Ready,
+                    engineReady = engineState !is EngineInitState.Initializing,
                     onUrlChanged = { viewModel.onUrlChanged(it, fromPaste = false) },
                     onPaste = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -407,6 +407,7 @@ private fun EngineStatusBanner(
     onRetry: () -> Unit,
 ) {
     when (state) {
+        EngineInitState.NotStarted -> Unit
         EngineInitState.Initializing -> {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,

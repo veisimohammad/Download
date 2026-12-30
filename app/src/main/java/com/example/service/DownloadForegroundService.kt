@@ -51,6 +51,7 @@ class DownloadForegroundService : Service() {
         super.onCreate()
         val app = applicationContext as MediaDownloaderApplication
         val container = app.container
+        container.queueManager.start()
         ensureForeground(
             title = getString(R.string.app_name),
             content = getString(R.string.status_preparing),

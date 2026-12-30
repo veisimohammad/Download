@@ -9,6 +9,7 @@ import com.example.data.settings.AppSettings
 import com.example.engine.AppError
 import com.example.engine.AppErrorCode
 import com.example.engine.ExtractResult
+import com.example.engine.EngineInfo
 import com.example.engine.FormatOption
 import com.example.engine.MediaMetadata
 import com.example.engine.MediaType
@@ -24,8 +25,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 data class DuplicatePrompt(
@@ -56,7 +58,7 @@ class DownloadViewModel(
     private val _uiState = MutableStateFlow(DownloadScreenState())
     val uiState: StateFlow<DownloadScreenState> = _uiState.asStateFlow()
 
-    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.Initializing)
+    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.NotStarted)
     val engineState: StateFlow<EngineInitState> = _engineState.asStateFlow()
 
     private val _queueTasks = MutableStateFlow<List<QueueTaskEntity>>(emptyList())
@@ -72,20 +74,13 @@ class DownloadViewModel(
 
     private var extractJob: Job? = null
     private var activeExtractProcessId: String? = null
+    private val engineInitMutex = Mutex()
+    private var initializedEngineInfo: EngineInfo? = null
+    private var queueManagerStarted = false
 
     init {
-        // Let the first Activity/Compose frame progress before constructing the
-        // Room-backed queue manager, registering connectivity callbacks or
-        // initializing native download runtimes.
-        viewModelScope.launch {
-            yield()
-            val queue = container.queueManager
-            queue.start()
-            launch { queue.engineState.collect { _engineState.value = it } }
-            launch { queue.allTasks.collect { _queueTasks.value = it } }
-            launch { queue.pausedForMetered.collect { _pausedForMetered.value = it } }
-            launch { queue.serviceNotice.collect { _serviceNotice.value = it } }
-        }
+        // Preferences are lightweight and are needed for the initial UI theme.
+        // Room, the queue, connectivity callbacks and native runtimes stay untouched.
         viewModelScope.launch {
             settings.collect { s ->
                 _uiState.update { state ->
@@ -100,9 +95,52 @@ class DownloadViewModel(
         }
     }
 
-    fun retryEngineInit() = container.queueManager.initializeEngine()
+    fun retryEngineInit() {
+        viewModelScope.launch { ensureEngineInitialized() }
+    }
 
-    fun consumeServiceNotice() = container.queueManager.consumeServiceNotice()
+    fun consumeServiceNotice() {
+        _serviceNotice.value = null
+        if (queueManagerStarted) container.queueManager.consumeServiceNotice()
+    }
+
+    private suspend fun ensureEngineInitialized(): EngineInfo? = engineInitMutex.withLock {
+        initializedEngineInfo?.let { return@withLock it }
+        _engineState.value = EngineInitState.Initializing
+        val result = container.engine.initialize()
+        result.fold(
+            onSuccess = { info ->
+                initializedEngineInfo = info
+                _engineState.value = EngineInitState.Ready(info)
+                if (!info.ytdlpVersion.isNullOrBlank()) {
+                    container.settingsRepository.recordYtDlpUpdate(
+                        info.ytdlpVersion,
+                        settings.value.lastYtDlpUpdateMillis,
+                    )
+                }
+                info
+            },
+            onFailure = { error ->
+                _engineState.value = EngineInitState.Failed(
+                    error.message ?: error.javaClass.simpleName,
+                )
+                null
+            },
+        )
+    }
+
+    private fun startQueueManager(): com.example.queue.DownloadQueueManager {
+        val queue = container.queueManager
+        if (!queueManagerStarted) {
+            queueManagerStarted = true
+            queue.start(initializedEngineInfo)
+            viewModelScope.launch { queue.engineState.collect { _engineState.value = it } }
+            viewModelScope.launch { queue.allTasks.collect { _queueTasks.value = it } }
+            viewModelScope.launch { queue.pausedForMetered.collect { _pausedForMetered.value = it } }
+            viewModelScope.launch { queue.serviceNotice.collect { _serviceNotice.value = it } }
+        }
+        return queue
+    }
 
     fun onUrlChanged(raw: String, fromPaste: Boolean = false) {
         val validation = if (raw.isBlank()) null else UrlValidator.validate(raw)
@@ -140,12 +178,6 @@ class DownloadViewModel(
     fun extractMetadata() {
         val current = _uiState.value
         if (current.isExtracting) return
-        if (engineState.value !is EngineInitState.Ready) {
-            _uiState.update {
-                it.copy(extractionError = AppError(AppErrorCode.ENGINE_INIT_FAILED))
-            }
-            return
-        }
 
         val validation = UrlValidator.validate(current.urlInput)
         if (validation !is UrlValidationResult.Valid) {
@@ -161,7 +193,8 @@ class DownloadViewModel(
             return
         }
 
-        if (!container.queueManager.hasActiveNetwork()) {
+        // Connectivity is checked directly; this does not create DownloadQueueManager or Room.
+        if (!container.hasActiveNetwork()) {
             _uiState.update { it.copy(extractionError = AppError(AppErrorCode.NO_NETWORK)) }
             return
         }
@@ -183,6 +216,18 @@ class DownloadViewModel(
         }
 
         extractJob = viewModelScope.launch {
+            val engineInfo = ensureEngineInitialized()
+            if (engineInfo == null) {
+                activeExtractProcessId = null
+                _uiState.update {
+                    it.copy(
+                        isExtracting = false,
+                        extractionError = AppError(AppErrorCode.ENGINE_INIT_FAILED),
+                    )
+                }
+                return@launch
+            }
+
             val result = container.engine.extractMetadata(
                 url = validation.normalizedUrl,
                 isPlaylistUrl = validation.isPlaylistUrl,
@@ -286,7 +331,8 @@ class DownloadViewModel(
         embedThumbAndMeta: Boolean,
     ) {
         viewModelScope.launch {
-            val isDuplicate = container.queueManager.hasDuplicate(
+            val queue = startQueueManager()
+            val isDuplicate = queue.hasDuplicate(
                 mediaId = meta.mediaId,
                 format = option.outputExt,
                 quality = option.qualityLabel,
@@ -296,7 +342,7 @@ class DownloadViewModel(
                     it.copy(duplicatePrompt = DuplicatePrompt(meta, option, embedThumbAndMeta))
                 }
             } else {
-                container.queueManager.enqueueDownload(meta, option, embedThumbAndMeta)
+                queue.enqueueDownload(meta, option, embedThumbAndMeta)
             }
         }
     }
@@ -305,7 +351,7 @@ class DownloadViewModel(
         val prompt = _uiState.value.duplicatePrompt ?: return
         _uiState.update { it.copy(duplicatePrompt = null) }
         viewModelScope.launch {
-            container.queueManager.enqueueDownload(
+            startQueueManager().enqueueDownload(
                 prompt.metadata,
                 prompt.option,
                 prompt.embedThumbAndMeta,
@@ -317,10 +363,10 @@ class DownloadViewModel(
         _uiState.update { it.copy(duplicatePrompt = null) }
     }
 
-    fun cancelTask(taskId: String) = container.queueManager.cancelTask(taskId)
-    fun retryTask(taskId: String) = container.queueManager.retryTask(taskId)
-    fun removeTask(taskId: String) = container.queueManager.removeQueueTask(taskId)
-    fun clearFinished() = container.queueManager.clearFinishedTasks()
+    fun cancelTask(taskId: String) = startQueueManager().cancelTask(taskId)
+    fun retryTask(taskId: String) = startQueueManager().retryTask(taskId)
+    fun removeTask(taskId: String) = startQueueManager().removeQueueTask(taskId)
+    fun clearFinished() = startQueueManager().clearFinishedTasks()
 
     private fun pickDefaultOption(
         meta: MediaMetadata,

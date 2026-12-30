@@ -1,6 +1,8 @@
 package com.example
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.example.data.db.AppDatabase
 import com.example.data.settings.SettingsRepository
 import com.example.engine.CrashLogStore
@@ -17,7 +19,15 @@ import com.example.storage.StorageManager
  * Application does not open the database or initialize the download engine.
  */
 class AppContainer(context: Context) {
-    private val appContext = context.applicationContext
+    val appContext = context.applicationContext
+
+    /** Checks connectivity without constructing the download queue or opening Room. */
+    fun hasActiveNetwork(): Boolean {
+        val manager = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
 
     val crashLogStore: CrashLogStore by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         CrashLogStore(appContext)

@@ -91,7 +91,9 @@ class HistoryViewModel(
 
     fun redownload(item: HistoryEntity) {
         viewModelScope.launch {
-            container.queueManager.enqueueFromHistory(item)
+            val queue = container.queueManager
+            queue.start()
+            queue.enqueueFromHistory(item)
         }
     }
 
