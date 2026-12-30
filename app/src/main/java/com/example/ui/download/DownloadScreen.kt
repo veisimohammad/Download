@@ -117,7 +117,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DownloadScreen(
     viewModel: DownloadViewModel,
-    storageManager: StorageManager,
+    storageManager: () -> StorageManager,
     snackbarHostState: SnackbarHostState,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -326,24 +326,24 @@ fun DownloadScreen(
                         onRemove = { viewModel.removeTask(task.id) },
                         onOpen = {
                             val uri = task.fileContentUri ?: return@QueueTaskCard
-                            val mime = storageManager.mimeTypeForFormat(
+                            val mime = storageManager().mimeTypeForFormat(
                                 task.outputFormat,
                                 task.mediaType == MediaType.AUDIO.name,
                             )
                             runCatching {
-                                context.startActivity(storageManager.buildOpenIntent(uri, mime))
+                                context.startActivity(storageManager().buildOpenIntent(uri, mime))
                             }.onFailure {
                                 scope.launch { snackbarHostState.showSnackbar(noAppMsg) }
                             }
                         },
                         onShare = {
                             val uri = task.fileContentUri ?: return@QueueTaskCard
-                            val mime = storageManager.mimeTypeForFormat(
+                            val mime = storageManager().mimeTypeForFormat(
                                 task.outputFormat,
                                 task.mediaType == MediaType.AUDIO.name,
                             )
                             runCatching {
-                                val intent = storageManager.buildShareIntent(uri, mime, task.title)
+                                val intent = storageManager().buildShareIntent(uri, mime, task.title)
                                 context.startActivity(android.content.Intent.createChooser(intent, task.title))
                             }.onFailure {
                                 scope.launch { snackbarHostState.showSnackbar(noAppMsg) }
