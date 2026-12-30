@@ -1,0 +1,238 @@
+name: Apply all fixes
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ release-prep ]
+    paths: [ ".github/workflows/apply-all-fixes.yml" ]
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Pillow
+        run: python3 -m pip install --user --break-system-packages pillow
+
+      - name: Patch sources
+        run: |
+          cat > /tmp/fix.py <<'PY'
+          from pathlib import Path
+          base = Path("app/src/main/java/com/example")
+
+          def sub(file, old, new):
+              p = base / file
+              s = p.read_text(encoding="utf-8")
+              assert s.count(old) == 1, f"{file}: pattern not found once: {old!r}"
+              p.write_text(s.replace(old, new), encoding="utf-8")
+
+          done = "runTaskSafely" in (base / "queue/DownloadQueueManager.kt").read_text(encoding="utf-8")
+          if done:
+              real_sub, sub = sub, lambda *args: None
+          S = "service/DownloadForegroundService.kt"
+          sub(S, "import com.example.R\n",
+              "import com.example.R\nimport com.example.engine.DownloadStatus\n")
+          sub(S, "import kotlinx.coroutines.flow.collectLatest\n",
+              "import kotlinx.coroutines.flow.collectLatest\nimport kotlinx.coroutines.flow.combine\n")
+          sub(S, "    private var foregroundStarted = false\n",
+              "    private var lastStartId = 0\n")
+          sub(S, "            container.queueManager.serviceNotificationState.collectLatest { state ->\n                if (!state.hasActiveWork) {\n",
+              """            val queue = container.queueManager
+                      combine(queue.allTasks, queue.serviceNotificationState, queue.pausedForMetered) { tasks, state, paused ->
+                          val hasWork = tasks.any {
+                              val s = runCatching { DownloadStatus.valueOf(it.status) }.getOrNull()
+                              s != null && s.isActive && !(s == DownloadStatus.QUEUED && paused)
+                          }
+                          hasWork to state
+                      }.collectLatest { (hasWork, state) ->
+                          if (!hasWork) {
+          """)
+          sub(S, "                } else {\n                    container.notificationHelper",
+              "                } else if (state.hasActiveWork) {\n                    container.notificationHelper")
+          sub(S, "        val queueManager = app.container.queueManager\n",
+              """        val queueManager = app.container.queueManager
+                  lastStartId = startId
+                  // Required after every startForegroundService call.
+                  ensureForeground(
+                      title = getString(R.string.app_name),
+                      content = getString(R.string.status_preparing),
+                      progress = -1,
+                      activeCount = 1,
+                      taskId = null,
+                  )
+          """)
+          sub(S, "        if (foregroundStarted) return\n", "")
+          sub(S, "            foregroundStarted = true\n", "")
+          sub(S, "        foregroundStarted = false\n        stopSelf()\n",
+              "        stopSelf(lastStartId)\n")
+
+          Q = "queue/DownloadQueueManager.kt"
+          sub(Q, "import kotlinx.coroutines.CoroutineScope\n",
+              "import kotlinx.coroutines.CancellationException\nimport kotlinx.coroutines.CoroutineScope\n")
+          sub(Q, "import kotlinx.coroutines.launch\n",
+              "import kotlinx.coroutines.launch\nimport kotlinx.coroutines.runBlocking\n")
+          sub(Q, "    private var networkCallbackRegistered = false\n",
+              "    private var networkCallbackRegistered = false\n    private val timedOutIds = ConcurrentHashMap.newKeySet<String>()\n")
+          sub(Q, "val job = scope.launch { executeTask(task) }",
+              "val job = scope.launch { runTaskSafely(task) }")
+          sub(Q, "    private suspend fun executeTask(initial: QueueTaskEntity) {\n",
+              """    private suspend fun runTaskSafely(task: QueueTaskEntity) {
+                  try {
+                      executeTask(task)
+                  } catch (e: CancellationException) {
+                      throw e
+                  } catch (t: Throwable) {
+                      runCatching {
+                          storageManager.deleteTaskTempDir(task.id)
+                          dao.updateQueueTask(
+                              (dao.getQueueTask(task.id) ?: task).copy(
+                                  status = DownloadStatus.FAILED.name,
+                                  errorCode = AppErrorCode.UNKNOWN.name,
+                                  technicalDetails = t.stackTraceToString().take(2000),
+                                  updatedAt = System.currentTimeMillis(),
+                              ),
+                          )
+                      }
+                  } finally {
+                      timedOutIds.remove(task.id)
+                  }
+              }
+
+              private suspend fun executeTask(initial: QueueTaskEntity) {
+          """)
+          # Write progress in order, so a late update cannot overwrite the final state.
+          sub(Q, "                scope.launch {\n                    try {\n                        dao.updateQueueTask(current)\n                    } catch (_: Throwable) {\n                    }\n                }\n",
+              "                runBlocking {\n                    runCatching { dao.updateQueueTask(current) }\n                }\n")
+          sub(Q, "                    if (runningJobs.containsKey(task.id)) {\n                        engine.cancel",
+              "                    if (runningJobs.containsKey(task.id)) {\n                        timedOutIds.add(task.id)\n                        engine.cancel")
+          sub(Q, "                val cancelled = current.copy(\n                    status = DownloadStatus.CANCELLED.name,\n",
+              """                val timedOut = timedOutIds.remove(taskId)
+                          val cancelled = current.copy(
+                              status = if (timedOut) DownloadStatus.FAILED.name else DownloadStatus.CANCELLED.name,
+                              errorCode = if (timedOut) AppErrorCode.SERVICE_TIMEOUT.name else current.errorCode,
+          """)
+          if done:
+              sub = real_sub
+
+          # 5: classify from the ERROR lines, keep the end of the log
+          E = "engine/AppError.kt"
+          sub(E, "?.take(2000)\n", "\n")
+          sub(E, "        val lower = safeDetails.orEmpty().lowercase()\n",
+              """        val errorLines = safeDetails.orEmpty().lineSequence()
+                      .filter { it.trimStart().startsWith("ERROR:") }
+                      .joinToString("\\n")
+                  val lower = errorLines.ifBlank { safeDetails.orEmpty() }.lowercase()
+          """)
+          sub(E, 'lower.contains("404")', 'lower.contains("http error 404")')
+          sub(E, 'lower.contains("deleted")', 'lower.contains("has been deleted")')
+          sub(E, 'lower.contains("region")', 'lower.contains("in your region")')
+          sub(E, "technicalDetails = safeDetails)", "technicalDetails = safeDetails?.takeLast(2000))")
+
+          # 6: reject playlist-only links
+          sub("engine/UrlValidator.kt",
+              """                query.split('&').any { it.startsWith("list=", ignoreCase = true) && it.length > 5 }\n""",
+              "                false\n")
+
+          # 7: FileProvider for Android 7-9
+          M = "storage/StorageManager.kt"
+          sub(M, "import androidx.documentfile.provider.DocumentFile\n",
+              "import androidx.core.content.FileProvider\nimport androidx.documentfile.provider.DocumentFile\n")
+          p = base / M
+          s = p.read_text(encoding="utf-8")
+          assert s.count("val uri = Uri.parse(contentUriString)\n        return Intent(") == 2
+          p.write_text(s.replace("val uri = Uri.parse(contentUriString)\n        return Intent(",
+              "val uri = shareableUri(contentUriString)\n        return Intent("), encoding="utf-8")
+          sub(M, "    fun buildOpenIntent(",
+              """    private fun shareableUri(value: String): Uri {
+                  val uri = Uri.parse(value)
+                  if (uri.scheme != "file") return uri
+                  return FileProvider.getUriForFile(
+                      appContext,
+                      "${appContext.packageName}.files",
+                      File(uri.path.orEmpty()),
+                  )
+              }
+
+              fun buildOpenIntent(""")
+          root = Path("app/src/main")
+          sub("../../../AndroidManifest.xml", "        <activity\n",
+              """        <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="${applicationId}.files"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+
+                  <activity
+          """)
+          (root / "res/xml/file_paths.xml").write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n<paths>\n'
+              '    <external-path name="downloads" path="Download/MediaDownloader/" />\n</paths>\n', encoding="utf-8")
+
+          # 8: file checks off the main thread
+          H = "ui/history/HistoryViewModel.kt"
+          sub(H, "import kotlinx.coroutines.ExperimentalCoroutinesApi\n",
+              "import kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.ExperimentalCoroutinesApi\n")
+          sub(H, "import kotlinx.coroutines.flow.flatMapLatest\n",
+              "import kotlinx.coroutines.flow.flatMapLatest\nimport kotlinx.coroutines.flow.flowOn\n")
+          sub(H, "        .stateIn(", "        .flowOn(Dispatchers.IO)\n        .stateIn(")
+
+          # 9: smaller icon in drawable-nodpi
+          from PIL import Image
+          name = "ic_mediadownloader_fg_1798611475288.jpg"
+          src = root / "res/drawable" / name
+          dst = root / "res/drawable-nodpi" / name
+          dst.parent.mkdir(exist_ok=True)
+          Image.open(src).resize((432, 432), Image.LANCZOS).save(dst, quality=90)
+          src.unlink()
+
+          # 10: R8 rules
+          with open("app/proguard-rules.pro", "a", encoding="utf-8") as f:
+              f.write("\n# Used via reflection by youtubedl-android\n"
+                      "-keep class org.apache.commons.compress.archivers.zip.** { *; }\n"
+                      "-keep class com.fasterxml.jackson.** { *; }\n"
+                      "-keepattributes *Annotation*,Signature,InnerClasses\n"
+                      "-dontwarn com.fasterxml.jackson.databind.**\n"
+                      "-dontwarn org.apache.commons.compress.**\n")
+
+          # 11: log when the reflection lookup fails
+          sub("engine/ProcessTreeKiller.kt",
+              """            map?.get(processId)
+                  } catch (_: Throwable) {
+                      null""",
+              """            map?.get(processId)
+                  } catch (t: Throwable) {
+                      android.util.Log.w("ProcessTreeKiller", "idProcessMap lookup failed", t)
+                      null""")
+          PY
+          python3 /tmp/fix.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build one Debug APK
+        run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+
+      - name: Commit fixes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src app/proguard-rules.pro
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "fix: apply reviewed source fixes"
+          git push
