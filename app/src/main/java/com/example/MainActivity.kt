@@ -6,12 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.MainAppScaffold
 import com.example.ui.download.DownloadViewModel
-import com.example.ui.history.HistoryViewModel
-import com.example.ui.settings.SettingsViewModel
 import com.example.ui.theme.MediaDownloaderTheme
 import com.example.data.settings.AccentPreset
 import com.example.data.settings.ThemeMode
