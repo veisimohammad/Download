@@ -84,7 +84,15 @@ class DownloadQueueManager(
     private val _currentSettings = MutableStateFlow(AppSettings())
     private var networkCallbackRegistered = false
 
-    init {
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Starts queue observers and engine initialization exactly once.
+     * The constructor is intentionally side-effect free.
+     */
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
+
         scope.launch {
             settingsRepository.settings.collect { settings ->
                 _currentSettings.value = settings
@@ -93,16 +101,16 @@ class DownloadQueueManager(
             }
         }
         scope.launch {
-            // Startup hygiene: clean temp files and recover interrupted tasks honestly.
+            // Startup hygiene belongs to queue feature startup, not Application startup.
             storageManager.cleanAllTempFiles()
             try {
                 dao.markInterruptedTasksFailed(System.currentTimeMillis())
             } catch (_: Throwable) {
             }
-            initializeEngine()
         }
         registerNetworkCallback()
         observeTasksForNotifications()
+        initializeEngine()
     }
 
     fun initializeEngine() {
