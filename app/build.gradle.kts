@@ -15,6 +15,12 @@ android {
     versionCode = 1
     versionName = "1.0"
 
+    // This build is intentionally optimized for modern Android phones.
+    // yt-dlp, QuickJS, Python and FFmpeg are packaged for ARM64 only.
+    ndk {
+      abiFilters += "arm64-v8a"
+    }
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
