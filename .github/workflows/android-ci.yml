@@ -42,11 +42,11 @@ jobs:
       # emulator boot has been unstable (ADB device disappears during boot), so CI
       # must not wait ten minutes for a device that never becomes available.
       - name: Assemble the single Universal Debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
         run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Verify exactly one APK was produced
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
         shell: bash
         run: |
           shopt -s nullglob
@@ -60,7 +60,7 @@ jobs:
           ls -lh "${apks[0]}"
 
       - name: Upload the single Universal Debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
         uses: actions/upload-artifact@v4
         with:
           name: MediaDownloader-debug-universal
