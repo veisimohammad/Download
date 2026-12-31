@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -76,8 +77,6 @@ sealed class AppDestination(
 fun MainAppScaffold(
     container: AppContainer,
     downloadViewModel: DownloadViewModel,
-    historyViewModel: HistoryViewModel,
-    settingsViewModel: SettingsViewModel,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -186,11 +185,14 @@ fun MainAppScaffold(
                     composable(AppDestination.Download.route) {
                         DownloadScreen(
                             viewModel = downloadViewModel,
-                            storageManager = container.storageManager,
+                            storageManager = { container.storageManager },
                             snackbarHostState = snackbarHostState,
                         )
                     }
                     composable(AppDestination.History.route) {
+                        val historyViewModel: HistoryViewModel = viewModel(
+                            factory = HistoryViewModel.Factory(container),
+                        )
                         HistoryScreen(
                             viewModel = historyViewModel,
                             storageManager = container.storageManager,
@@ -199,6 +201,9 @@ fun MainAppScaffold(
                         )
                     }
                     composable(AppDestination.Settings.route) {
+                        val settingsViewModel: SettingsViewModel = viewModel(
+                            factory = SettingsViewModel.Factory(container),
+                        )
                         SettingsScreen(
                             viewModel = settingsViewModel,
                             snackbarHostState = snackbarHostState,

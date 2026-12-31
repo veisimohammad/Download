@@ -117,7 +117,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DownloadScreen(
     viewModel: DownloadViewModel,
-    storageManager: StorageManager,
+    storageManager: () -> StorageManager,
     snackbarHostState: SnackbarHostState,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -231,7 +231,7 @@ fun DownloadScreen(
                     validationError = uiState.validationError,
                     isPlaylistUrl = uiState.isPlaylistUrl,
                     isExtracting = uiState.isExtracting,
-                    engineReady = engineState is EngineInitState.Ready,
+                    engineReady = engineState !is EngineInitState.Initializing,
                     onUrlChanged = { viewModel.onUrlChanged(it, fromPaste = false) },
                     onPaste = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -326,24 +326,24 @@ fun DownloadScreen(
                         onRemove = { viewModel.removeTask(task.id) },
                         onOpen = {
                             val uri = task.fileContentUri ?: return@QueueTaskCard
-                            val mime = storageManager.mimeTypeForFormat(
+                            val mime = storageManager().mimeTypeForFormat(
                                 task.outputFormat,
                                 task.mediaType == MediaType.AUDIO.name,
                             )
                             runCatching {
-                                context.startActivity(storageManager.buildOpenIntent(uri, mime))
+                                context.startActivity(storageManager().buildOpenIntent(uri, mime))
                             }.onFailure {
                                 scope.launch { snackbarHostState.showSnackbar(noAppMsg) }
                             }
                         },
                         onShare = {
                             val uri = task.fileContentUri ?: return@QueueTaskCard
-                            val mime = storageManager.mimeTypeForFormat(
+                            val mime = storageManager().mimeTypeForFormat(
                                 task.outputFormat,
                                 task.mediaType == MediaType.AUDIO.name,
                             )
                             runCatching {
-                                val intent = storageManager.buildShareIntent(uri, mime, task.title)
+                                val intent = storageManager().buildShareIntent(uri, mime, task.title)
                                 context.startActivity(android.content.Intent.createChooser(intent, task.title))
                             }.onFailure {
                                 scope.launch { snackbarHostState.showSnackbar(noAppMsg) }
@@ -407,6 +407,7 @@ private fun EngineStatusBanner(
     onRetry: () -> Unit,
 ) {
     when (state) {
+        EngineInitState.NotStarted -> Unit
         EngineInitState.Initializing -> {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,

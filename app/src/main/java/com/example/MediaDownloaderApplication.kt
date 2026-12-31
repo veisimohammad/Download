@@ -1,16 +1,14 @@
 package com.example
 
 import android.app.Application
-import com.example.engine.CrashLogStore
 
+/**
+ * Application startup intentionally performs no feature initialization.
+ * The first screen is rendered without opening preferences, storage, Room,
+ * the download queue, crash logging, or native download runtimes.
+ */
 class MediaDownloaderApplication : Application() {
-    lateinit var container: AppContainer
-        private set
-
-    override fun onCreate() {
-        super.onCreate()
-        val crashStore = CrashLogStore(this)
-        crashStore.install()
-        container = AppContainer(this)
+    val container: AppContainer by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AppContainer(applicationContext)
     }
 }

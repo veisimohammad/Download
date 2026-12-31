@@ -36,26 +36,29 @@ class HistoryViewModel(
     private val _filterState = MutableStateFlow(HistoryFilterState())
     val filterState: StateFlow<HistoryFilterState> = _filterState.asStateFlow()
 
-    val items: StateFlow<List<HistoryItemUi>> = _filterState
-        .flatMapLatest { f ->
-            container.downloadDao.searchHistory(
-                query = f.query.trim(),
-                mediaType = f.mediaTypeFilter,
-                status = f.statusFilter,
-                newestFirst = f.newestFirst,
-            )
-        }
-        .map { rows ->
-            rows.map { entity ->
-                val exists = if (!entity.fileContentUri.isNullOrBlank()) {
-                    container.storageManager.fileExists(entity.fileContentUri)
-                } else {
-                    false
-                }
-                HistoryItemUi(entity = entity, fileExists = exists)
+    // Room is opened only when the History destination actually requests this flow.
+    val items: StateFlow<List<HistoryItemUi>> by lazy(LazyThreadSafetyMode.NONE) {
+        _filterState
+            .flatMapLatest { f ->
+                container.downloadDao.searchHistory(
+                    query = f.query.trim(),
+                    mediaType = f.mediaTypeFilter,
+                    status = f.statusFilter,
+                    newestFirst = f.newestFirst,
+                )
             }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+            .map { rows ->
+                rows.map { entity ->
+                    val exists = if (!entity.fileContentUri.isNullOrBlank()) {
+                        container.storageManager.fileExists(entity.fileContentUri)
+                    } else {
+                        false
+                    }
+                    HistoryItemUi(entity = entity, fileExists = exists)
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
 
     fun onQueryChange(q: String) {
         _filterState.update { it.copy(query = q) }
@@ -88,7 +91,9 @@ class HistoryViewModel(
 
     fun redownload(item: HistoryEntity) {
         viewModelScope.launch {
-            container.queueManager.enqueueFromHistory(item)
+            val queue = container.queueManager
+            queue.start()
+            queue.enqueueFromHistory(item)
         }
     }
 

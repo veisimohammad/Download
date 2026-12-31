@@ -106,6 +106,13 @@ class SettingsViewModel(
         if (_updateState.value is YtDlpUpdateUiState.Updating) return
         _updateState.value = YtDlpUpdateUiState.Updating
         viewModelScope.launch {
+            val initialized = container.engine.initialize()
+            if (initialized.isFailure) {
+                _updateState.value = YtDlpUpdateUiState.Failed(
+                    com.example.engine.AppErrorCode.ENGINE_INIT_FAILED.name,
+                )
+                return@launch
+            }
             when (val res = container.engine.updateYtDlp()) {
                 is UpdateEngineResult.Updated -> {
                     container.settingsRepository.recordYtDlpUpdate(res.newVersion, System.currentTimeMillis())

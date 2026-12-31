@@ -2,14 +2,18 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, release-prep ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -25,7 +29,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Ensure gradlew is executable
-        run: chmod +x gradlew
+        run: chmod +x ./gradlew
 
       - name: Run unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
@@ -33,30 +37,33 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon
 
-      - name: Assemble Debug APKs
+      # Instrumented tests are retained in app/src/androidTest and can be run on a
+      # physical device or a separately provisioned emulator. GitHub-hosted runner
+      # emulator boot has been unstable (ADB device disappears during boot), so CI
+      # must not wait ten minutes for a device that never becomes available.
+      - name: Assemble the single Universal Debug APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Upload Debug APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: debug-apks
-          path: app/build/outputs/apk/debug/*.apk
-
-      - name: Assemble Release APKs (unsigned unless secrets configured)
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Verify exactly one APK was produced
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
+        shell: bash
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-            export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/debug/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Expected exactly one Debug APK, found ${#apks[@]}"
+            printf '%s\\n' "${apks[@]}"
+            exit 1
           fi
-          ./gradlew :app:assembleRelease --no-daemon || true
+          echo "APK: ${apks[0]}"
+          ls -lh "${apks[0]}"
 
-      - name: Upload Release APKs
+      - name: Upload the single Universal Debug APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
         uses: actions/upload-artifact@v4
         with:
-          name: release-apks-check-signature
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: ignore
+          name: MediaDownloader-debug-universal
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          compression-level: 0

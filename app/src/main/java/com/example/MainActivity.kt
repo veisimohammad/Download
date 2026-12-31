@@ -1,67 +1,64 @@
 package com.example
 
-import android.content.Intent
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
-import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.ui.MainAppScaffold
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModelProvider
+import com.example.data.settings.AccentPreset
+import com.example.data.settings.ThemeMode
 import com.example.ui.download.DownloadViewModel
-import com.example.ui.history.HistoryViewModel
-import com.example.ui.settings.SettingsViewModel
 import com.example.ui.theme.MediaDownloaderTheme
 
-class MainActivity : AppCompatActivity() {
+/**
+ * Diagnostic stage 3:
+ * Validate Activity + Compose + theme + DownloadViewModel construction/state.
+ *
+ * AppContainer itself is created lazily, but this stage must not access Room,
+ * DataStore, the queue manager, storage, notifications, or native download engines.
+ */
+class MainActivity : ComponentActivity() {
 
-    private val appContainer: AppContainer
-        get() = (application as MediaDownloaderApplication).container
-
-    private val downloadViewModel: DownloadViewModel by viewModels {
-        DownloadViewModel.Factory(appContainer)
-    }
-
-    private val historyViewModel: HistoryViewModel by viewModels {
-        HistoryViewModel.Factory(appContainer)
-    }
-
-    private val settingsViewModel: SettingsViewModel by viewModels {
-        SettingsViewModel.Factory(appContainer)
-    }
+    internal lateinit var diagnosticDownloadViewModel: DownloadViewModel
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        handleSendIntent(intent)
+
+        val app = application as MediaDownloaderApplication
+        diagnosticDownloadViewModel = ViewModelProvider(
+            this,
+            DownloadViewModel.Factory(app.container),
+        )[DownloadViewModel::class.java]
+
         setContent {
-            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
             MediaDownloaderTheme(
-                themeMode = settings.themeMode,
-                dynamicColor = settings.dynamicColor,
-                accentPreset = settings.accentPreset,
+                themeMode = ThemeMode.DARK,
+                dynamicColor = false,
+                accentPreset = AccentPreset.CYAN,
             ) {
-                MainAppScaffold(
-                    container = appContainer,
-                    downloadViewModel = downloadViewModel,
-                    historyViewModel = historyViewModel,
-                    settingsViewModel = settingsViewModel,
-                )
+                val uiState by diagnosticDownloadViewModel.uiState.collectAsState()
+
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "MediaDownloader\n\nمرحله سوم آزمایش اجرا شد\n" +
+                                "ViewModel فعال است\n" +
+                                "ورودی لینک: " + if (uiState.urlInput.isBlank()) "خالی" else "ثبت شده"
+                        )
+                    }
+                }
             }
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        handleSendIntent(intent)
-    }
-
-    private fun handleSendIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-            downloadViewModel.onSharedText(sharedText)
         }
     }
 }

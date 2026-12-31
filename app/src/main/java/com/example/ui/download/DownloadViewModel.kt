@@ -9,6 +9,7 @@ import com.example.data.settings.AppSettings
 import com.example.engine.AppError
 import com.example.engine.AppErrorCode
 import com.example.engine.ExtractResult
+import com.example.engine.EngineInfo
 import com.example.engine.FormatOption
 import com.example.engine.MediaMetadata
 import com.example.engine.MediaType
@@ -18,12 +19,14 @@ import com.example.engine.UrlValidator
 import com.example.queue.EngineInitState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
 data class DuplicatePrompt(
@@ -54,36 +57,79 @@ class DownloadViewModel(
     private val _uiState = MutableStateFlow(DownloadScreenState())
     val uiState: StateFlow<DownloadScreenState> = _uiState.asStateFlow()
 
-    val engineState: StateFlow<EngineInitState> = container.queueManager.engineState
-    val queueTasks: StateFlow<List<QueueTaskEntity>> = container.queueManager.allTasks
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val pausedForMetered: StateFlow<Boolean> = container.queueManager.pausedForMetered
-    val serviceNotice: StateFlow<String?> = container.queueManager.serviceNotice
-    val settings: StateFlow<AppSettings> = container.settingsRepository.settings
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppSettings())
+    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.NotStarted)
+    val engineState: StateFlow<EngineInitState> = _engineState.asStateFlow()
+
+    private val _queueTasks = MutableStateFlow<List<QueueTaskEntity>>(emptyList())
+    val queueTasks: StateFlow<List<QueueTaskEntity>> = _queueTasks.asStateFlow()
+
+    private val _pausedForMetered = MutableStateFlow(false)
+    val pausedForMetered: StateFlow<Boolean> = _pausedForMetered.asStateFlow()
+
+    private val _serviceNotice = MutableStateFlow<String?>(null)
+    val serviceNotice: StateFlow<String?> = _serviceNotice.asStateFlow()
+    // In-memory defaults only: DataStore is not touched during cold start or URL entry.
+    private val _settings = MutableStateFlow(AppSettings())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private var extractJob: Job? = null
     private var activeExtractProcessId: String? = null
+    private val engineInitMutex = Mutex()
+    private var initializedEngineInfo: EngineInfo? = null
+    private var queueManagerStarted = false
 
-    init {
-        viewModelScope.launch {
-            settings.collect { s ->
-                _uiState.update { state ->
-                    if (state.metadata == null) {
-                        state.copy(
-                            selectedMediaType = s.defaultMediaType,
-                            embedThumbnailAndMeta = s.embedThumbnailAndMetadata,
-                        )
-                    } else state
-                }
-            }
-        }
+    fun retryEngineInit() {
+        // Do not initialize the native extraction runtime from an empty screen.
+        if (UrlValidator.validate(_uiState.value.urlInput) !is UrlValidationResult.Valid) return
+        viewModelScope.launch { ensureEngineInitialized() }
     }
 
-    fun retryEngineInit() = container.queueManager.initializeEngine()
+    fun consumeServiceNotice() {
+        _serviceNotice.value = null
+        if (queueManagerStarted) container.queueManager.consumeServiceNotice()
+    }
 
-    fun consumeServiceNotice() = container.queueManager.consumeServiceNotice()
+    private suspend fun ensureEngineInitialized(): EngineInfo? = engineInitMutex.withLock {
+        initializedEngineInfo?.let { return@withLock it }
+        _engineState.value = EngineInitState.Initializing
+        val result = container.engine.initialize()
+        result.fold(
+            onSuccess = { info ->
+                initializedEngineInfo = info
+                _engineState.value = EngineInitState.Ready(info)
+                if (!info.ytdlpVersion.isNullOrBlank()) {
+                    runCatching {
+                        container.settingsRepository.recordYtDlpUpdate(
+                            info.ytdlpVersion,
+                            settings.value.lastYtDlpUpdateMillis,
+                        )
+                    }
+                }
+                info
+            },
+            onFailure = { error ->
+                _engineState.value = EngineInitState.Failed(
+                    error.message ?: error.javaClass.simpleName,
+                )
+                null
+            },
+        )
+    }
 
+    private fun startQueueManager(): com.example.queue.DownloadQueueManager {
+        val queue = container.queueManager
+        if (!queueManagerStarted) {
+            queueManagerStarted = true
+            queue.start(initializedEngineInfo)
+            viewModelScope.launch { queue.engineState.collect { _engineState.value = it } }
+            viewModelScope.launch { queue.allTasks.collect { _queueTasks.value = it } }
+            viewModelScope.launch { queue.pausedForMetered.collect { _pausedForMetered.value = it } }
+            viewModelScope.launch { queue.serviceNotice.collect { _serviceNotice.value = it } }
+        }
+        return queue
+    }
+
+    @Suppress("UNUSED_PARAMETER")
     fun onUrlChanged(raw: String, fromPaste: Boolean = false) {
         val validation = if (raw.isBlank()) null else UrlValidator.validate(raw)
         _uiState.update {
@@ -94,9 +140,7 @@ class DownloadViewModel(
                 extractionError = null,
             )
         }
-        if (fromPaste && settings.value.autoExtractAfterPaste && validation is UrlValidationResult.Valid) {
-            extractMetadata()
-        }
+        // Entering or pasting a URL is UI-only. Extraction requires an explicit tap.
     }
 
     fun onSharedText(sharedText: String?) {
@@ -120,12 +164,6 @@ class DownloadViewModel(
     fun extractMetadata() {
         val current = _uiState.value
         if (current.isExtracting) return
-        if (engineState.value !is EngineInitState.Ready) {
-            _uiState.update {
-                it.copy(extractionError = AppError(AppErrorCode.ENGINE_INIT_FAILED))
-            }
-            return
-        }
 
         val validation = UrlValidator.validate(current.urlInput)
         if (validation !is UrlValidationResult.Valid) {
@@ -141,7 +179,8 @@ class DownloadViewModel(
             return
         }
 
-        if (!container.queueManager.hasActiveNetwork()) {
+        // Connectivity is checked directly; this does not create DownloadQueueManager or Room.
+        if (!container.hasActiveNetwork()) {
             _uiState.update { it.copy(extractionError = AppError(AppErrorCode.NO_NETWORK)) }
             return
         }
@@ -163,6 +202,31 @@ class DownloadViewModel(
         }
 
         extractJob = viewModelScope.launch {
+            // Preferences are read only after the user explicitly requests extraction
+            // for a valid URL. No DataStore collector runs while the screen is idle.
+            val loadedSettings = container.settingsRepository.settings.first()
+            _settings.value = loadedSettings
+            _uiState.update { state ->
+                if (state.metadata == null) {
+                    state.copy(
+                        selectedMediaType = loadedSettings.defaultMediaType,
+                        embedThumbnailAndMeta = loadedSettings.embedThumbnailAndMetadata,
+                    )
+                } else state
+            }
+
+            val engineInfo = ensureEngineInitialized()
+            if (engineInfo == null) {
+                activeExtractProcessId = null
+                _uiState.update {
+                    it.copy(
+                        isExtracting = false,
+                        extractionError = AppError(AppErrorCode.ENGINE_INIT_FAILED),
+                    )
+                }
+                return@launch
+            }
+
             val result = container.engine.extractMetadata(
                 url = validation.normalizedUrl,
                 isPlaylistUrl = validation.isPlaylistUrl,
@@ -194,9 +258,9 @@ class DownloadViewModel(
                             extractionError = null,
                         )
                     }
-                    if (!s.askFormatEveryTime && pickedOption != null) {
-                        requestEnqueue(meta, pickedOption, s.embedThumbnailAndMetadata)
-                    }
+                    // Metadata extraction never starts a download. The user must
+                    // explicitly press the Download button after reviewing the format.
+                    // This keeps Room and DownloadQueueManager uninitialized until then.
                 }
                 is ExtractResult.Cancelled -> {
                     _uiState.update {
@@ -266,7 +330,8 @@ class DownloadViewModel(
         embedThumbAndMeta: Boolean,
     ) {
         viewModelScope.launch {
-            val isDuplicate = container.queueManager.hasDuplicate(
+            val queue = startQueueManager()
+            val isDuplicate = queue.hasDuplicate(
                 mediaId = meta.mediaId,
                 format = option.outputExt,
                 quality = option.qualityLabel,
@@ -276,7 +341,7 @@ class DownloadViewModel(
                     it.copy(duplicatePrompt = DuplicatePrompt(meta, option, embedThumbAndMeta))
                 }
             } else {
-                container.queueManager.enqueueDownload(meta, option, embedThumbAndMeta)
+                queue.enqueueDownload(meta, option, embedThumbAndMeta)
             }
         }
     }
@@ -285,7 +350,7 @@ class DownloadViewModel(
         val prompt = _uiState.value.duplicatePrompt ?: return
         _uiState.update { it.copy(duplicatePrompt = null) }
         viewModelScope.launch {
-            container.queueManager.enqueueDownload(
+            startQueueManager().enqueueDownload(
                 prompt.metadata,
                 prompt.option,
                 prompt.embedThumbAndMeta,
@@ -297,10 +362,10 @@ class DownloadViewModel(
         _uiState.update { it.copy(duplicatePrompt = null) }
     }
 
-    fun cancelTask(taskId: String) = container.queueManager.cancelTask(taskId)
-    fun retryTask(taskId: String) = container.queueManager.retryTask(taskId)
-    fun removeTask(taskId: String) = container.queueManager.removeQueueTask(taskId)
-    fun clearFinished() = container.queueManager.clearFinishedTasks()
+    fun cancelTask(taskId: String) = startQueueManager().cancelTask(taskId)
+    fun retryTask(taskId: String) = startQueueManager().retryTask(taskId)
+    fun removeTask(taskId: String) = startQueueManager().removeQueueTask(taskId)
+    fun clearFinished() = startQueueManager().clearFinishedTasks()
 
     private fun pickDefaultOption(
         meta: MediaMetadata,

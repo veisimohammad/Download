@@ -58,6 +58,8 @@ class DownloadForegroundService : Service() {
             activeCount = 1,
             taskId = null,
         )
+        // Foreground state is established first; database/queue initialization follows.
+        container.queueManager.start()
 
         serviceScope.launch {
             container.queueManager.serviceNotificationState.collectLatest { state ->

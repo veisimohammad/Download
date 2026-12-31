@@ -50,6 +50,7 @@ data class ServiceNotificationState(
 )
 
 sealed class EngineInitState {
+    data object NotStarted : EngineInitState()
     data object Initializing : EngineInitState()
     data class Ready(val info: EngineInfo) : EngineInitState()
     data class Failed(val errorMessage: String) : EngineInitState()
@@ -69,7 +70,7 @@ class DownloadQueueManager(
 
     val allTasks: Flow<List<QueueTaskEntity>> = dao.observeAllQueueTasks()
 
-    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.Initializing)
+    private val _engineState = MutableStateFlow<EngineInitState>(EngineInitState.NotStarted)
     val engineState: StateFlow<EngineInitState> = _engineState.asStateFlow()
 
     private val _pausedForMetered = MutableStateFlow(false)
@@ -84,7 +85,19 @@ class DownloadQueueManager(
     private val _currentSettings = MutableStateFlow(AppSettings())
     private var networkCallbackRegistered = false
 
-    init {
+    private val started = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Starts queue observers and engine initialization exactly once.
+     * The constructor is intentionally side-effect free.
+     */
+    fun start(initializedEngineInfo: EngineInfo? = null) {
+        if (!started.compareAndSet(false, true)) return
+
+        if (initializedEngineInfo != null) {
+            _engineState.value = EngineInitState.Ready(initializedEngineInfo)
+        }
+
         scope.launch {
             settingsRepository.settings.collect { settings ->
                 _currentSettings.value = settings
@@ -93,16 +106,16 @@ class DownloadQueueManager(
             }
         }
         scope.launch {
-            // Startup hygiene: clean temp files and recover interrupted tasks honestly.
+            // Startup hygiene belongs to queue feature startup, not Application startup.
             storageManager.cleanAllTempFiles()
             try {
                 dao.markInterruptedTasksFailed(System.currentTimeMillis())
             } catch (_: Throwable) {
             }
-            initializeEngine()
         }
         registerNetworkCallback()
         observeTasksForNotifications()
+        if (initializedEngineInfo == null) initializeEngine()
     }
 
     fun initializeEngine() {
