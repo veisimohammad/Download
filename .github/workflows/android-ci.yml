@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, master, release-prep ]
+    branches: [ main, master, release-prep, restore-ui-arm64 ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -37,18 +37,16 @@ jobs:
       - name: Run Android Lint
         run: ./gradlew :app:lintDebug --no-daemon
 
-      # Instrumented tests are retained in app/src/androidTest and can be run on a
-      # physical device or a separately provisioned emulator. GitHub-hosted runner
-      # emulator boot has been unstable (ADB device disappears during boot), so CI
-      # must not wait ten minutes for a device that never becomes available.
-      - name: Assemble the single Universal Debug APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
+      # Device tests remain available for a physical device or separately provisioned emulator.
+      - name: Assemble ARM64 Debug APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep' || github.ref == 'refs/heads/restore-ui-arm64'
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Verify exactly one APK was produced
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
+      - name: Verify exactly one ARM64 APK was produced
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep' || github.ref == 'refs/heads/restore-ui-arm64'
         shell: bash
         run: |
+          set -euo pipefail
           shopt -s nullglob
           apks=(app/build/outputs/apk/debug/*.apk)
           if [ "${#apks[@]}" -ne 1 ]; then
@@ -56,14 +54,28 @@ jobs:
             printf '%s\\n' "${apks[@]}"
             exit 1
           fi
-          echo "APK: ${apks[0]}"
-          ls -lh "${apks[0]}"
+          APK="${apks[0]}"
+          echo "APK: $APK"
+          ls -lh "$APK"
+          if ! unzip -l "$APK" | grep -q 'lib/arm64-v8a/libqjs.so'; then
+            echo "Missing ARM64 QuickJS native library"
+            exit 1
+          fi
+          if ! unzip -l "$APK" | grep -q 'lib/arm64-v8a/libffmpeg.so'; then
+            echo "Missing ARM64 FFmpeg native library"
+            exit 1
+          fi
+          if unzip -l "$APK" | grep -Eq 'lib/(armeabi-v7a|x86|x86_64)/'; then
+            echo "Unexpected non-ARM64 native libraries found"
+            exit 1
+          fi
+          echo "ARM64 native library verification passed."
 
-      - name: Upload the single Universal Debug APK
-        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep'
+      - name: Upload the ARM64 Debug APK
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release-prep' || github.ref == 'refs/heads/restore-ui-arm64'
         uses: actions/upload-artifact@v4
         with:
-          name: MediaDownloader-debug-universal
+          name: MediaDownloader-debug-arm64
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           compression-level: 0
